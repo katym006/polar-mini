@@ -13,6 +13,7 @@ function element() {
     replaceChildren() { this.children.length = 0 },
     setAttribute() {},
     removeAttribute() {},
+    focus() { this.focused = true },
     addEventListener(_name, listener) { this.retry = listener }
   }
 }
@@ -21,13 +22,14 @@ function page() {
   const list = { ...element(), dataset: { url: '/api/v1/articles' } }
   const status = element()
   const retry = element()
-  const elements = { 'articles-list': list, 'articles-status': status, 'articles-retry': retry }
+  const more = element()
+  const elements = { 'articles-list': list, 'articles-status': status, 'articles-retry': retry, 'articles-more': more }
   const document = { getElementById: (id) => elements[id], createElement: element }
-  return { document, list, status, retry }
+  return { document, list, status, retry, more }
 }
 
 test('renders public article links and treats titles as text', async (t) => {
-  const { document, list, status, retry } = page()
+  const { document, list, status, retry, more } = page()
   const feed = [
     { title: '<script>text only</script>', summary: 'Article summary', audience: 'relative', path: '/articles/9' },
     { title: 'Bad link', path: 'javascript:alert(1)' }
@@ -48,19 +50,55 @@ test('renders public article links and treats titles as text', async (t) => {
   assert.equal(summary.textContent, 'Article summary')
   assert.equal(status.textContent, '')
   assert.equal(retry.hidden, true)
+  assert.equal(more.hidden, true)
 })
 
 test('shows a retry on failure then an empty state for an empty feed', async (t) => {
-  const { document, list, status, retry } = page()
+  const { document, list, status, retry, more } = page()
   const stub = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }))
 
   await setupArticles(document)
   assert.match(status.textContent, /Не удалось/)
   assert.equal(retry.hidden, false)
+  assert.equal(more.hidden, true)
 
   stub.mock.mockImplementation(async () => Response.json([]))
   await retry.retry()
   assert.match(status.textContent, /Пока нет/)
   assert.equal(list.children.length, 0)
   assert.equal(retry.hidden, true)
+  assert.equal(more.hidden, true)
+})
+
+
+test('reveals cards in groups of three until exhausted without fetching again', async (t) => {
+  const { document, list, status, more } = page()
+  const feed = Array.from({ length: 8 }, (_, i) => ({
+    title: `Article ${i + 1}`,
+    path: `/articles/${i + 1}`
+  }))
+  const stub = t.mock.method(globalThis, 'fetch', async () => Response.json([
+    ...feed.slice(0, 3), feed[0], ...feed.slice(3)
+  ]))
+  const links = () => list.children.map((card) => card.children[1].children[0])
+
+  await setupArticles(document)
+  assert.deepEqual(links().map((link) => link.href), ['/articles/1', '/articles/2', '/articles/3'])
+  assert.equal(more.hidden, false)
+  assert.equal(links().some((link) => link.focused), false)
+
+  more.retry()
+  assert.equal(links().length, 6)
+  assert.equal(more.hidden, false)
+  assert.equal(links()[3].focused, true)
+  assert.match(status.textContent, /6 из 8/)
+
+  more.retry()
+  assert.deepEqual(links().map((link) => link.href), feed.map((article) => article.path))
+  assert.equal(more.hidden, true)
+  assert.equal(links()[6].focused, true)
+
+  more.retry()
+  assert.equal(links().length, 8)
+  assert.equal(stub.mock.callCount(), 1)
 })

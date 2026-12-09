@@ -22,6 +22,7 @@
         <h1 id="articles-title">Читать Polar</h1>
         <p id="articles-status" role="status">Загружаем статьи…</p>
         <ul class="article-list" id="articles-list" data-url="/api/v1/articles"></ul>
+        <button type="button" class="retry article-more" id="articles-more" aria-controls="articles-list" hidden>Ещё</button>
         <button type="button" class="retry" id="articles-retry" hidden>Повторить загрузку</button>
         <noscript>Для загрузки статей нужен JavaScript.</noscript>
       </section>
@@ -34,7 +35,19 @@
 
       <div class="entry diary-access" id="diary-access">
         <p id="diary-access-status" role="status">Проверяем вход в Polar…</p>
-        <a class="diary-sign-in" id="diary-sign-in" href="/users/sign_in" hidden>Войти</a>
+        <button class="diary-sign-in" id="diary-sign-in" aria-controls="diary-login" type="button" hidden>Войти</button>
+        <form class="diary-login" id="diary-login" action="/users/sign_in" method="post" hidden>
+          <div class="field">
+            <label for="diary-email">Почта</label>
+            <input id="diary-email" name="user[email]" type="email" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="diary-password">Пароль</label>
+            <input id="diary-password" name="user[password]" type="password" autocomplete="current-password" required />
+          </div>
+          <button type="submit">Войти</button>
+          <p id="diary-login-status" role="status"></p>
+        </form>
         <button class="retry" id="diary-session-retry" type="button" hidden>Проверить ещё раз</button>
         <noscript>Для дневника нужен JavaScript.</noscript>
       </div>
