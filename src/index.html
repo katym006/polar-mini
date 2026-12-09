@@ -10,7 +10,6 @@
     <main class="shell">
       <header class="masthead">
         <a class="wordmark" href="/" aria-label="Polar, на главную">polar</a>
-        <a class="signin" href="/users/sign_in">Войти в Polar</a>
       </header>
 
       <nav class="mini-nav" aria-label="Разделы мини-аппа">
@@ -30,10 +29,17 @@
       <section class="intro" id="diary" aria-labelledby="title">
         <span class="kicker">Трекер настроения</span>
         <h2 id="title">Как вы сегодня?</h2>
-        <p>Отметьте настроение, энергию и сон. Не нужно искать правильный ответ: отметьте то, что чувствуете сейчас.</p>
+        <p id="diary-intro" hidden>Отметьте настроение, энергию и сон. Не нужно искать правильный ответ: отметьте то, что чувствуете сейчас.</p>
       </section>
 
-      <form class="entry" method="post" id="entry" autocomplete="off">
+      <div class="entry diary-access" id="diary-access">
+        <p id="diary-access-status" role="status">Проверяем вход в Polar…</p>
+        <a class="diary-sign-in" id="diary-sign-in" href="/users/sign_in" hidden>Войти</a>
+        <button class="retry" id="diary-session-retry" type="button" hidden>Проверить ещё раз</button>
+        <noscript>Для дневника нужен JavaScript.</noscript>
+      </div>
+
+      <form class="entry" method="post" id="entry" autocomplete="off" hidden>
         <div class="field">
           <label for="entry-date">Дата записи</label>
           <input required id="entry-date" name="entry_date" type="date" />
@@ -68,7 +74,6 @@
         <button type="submit" disabled>Сохранить запись</button>
         <div id="feedback" aria-live="polite" aria-atomic="true"></div>
         <a href="/mood_entries" class="history">Открыть историю в Polar</a>
-        <noscript>Для сохранения записи нужен JavaScript.</noscript>
       </form>
       <footer>Локальная версия для предпросмотра · Polar</footer>
     </main>

@@ -12,6 +12,7 @@
   background: #f7e5d5;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
 a { color: inherit; text-underline-offset: .2em; }
 button, input, textarea { font: inherit; }
@@ -19,7 +20,6 @@ button, input, textarea { font: inherit; }
 .shell { width: min(100% - 32px, 580px); margin: 20px auto 34px; }
 .masthead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .wordmark { background: var(--warm); font: 750 1.15rem/1 system-ui, sans-serif; letter-spacing: -.05em; text-decoration: none; padding: 11px 16px 13px; border-radius: 999px; }
-.signin { font-size: .9rem; }
 .intro { padding: clamp(32px, 7vw, 58px) 2px 22px; }
 .kicker { font-weight: 650; color: var(--quiet); font-size: .9rem; }
 h1, .intro h2 { margin: 4px 0 10px; font-size: clamp(2.15rem, 8vw, 3.6rem); font-weight: 720; line-height: 1.05; letter-spacing: -.055em; }
@@ -58,3 +58,15 @@ footer { margin-top: 14px; }
 .article-list h2 { font-size: 1.17rem; margin: 3px 0; }
 .article-list p { color: var(--quiet); margin: 3px 0 0; }
 .retry { padding: 0 18px; }
+
+
+.diary-access { gap: 12px; }
+.diary-access p { margin: 0; color: var(--quiet); }
+.diary-access .retry, .diary-sign-in { justify-self: start; }
+.diary-sign-in {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 47px; min-width: 110px; padding: 8px 20px;
+  font-weight: 725; border: 1px solid #8e4a18; border-radius: 999px;
+  color: var(--ink); background: var(--accent); text-decoration: none;
+}
+.diary-sign-in:hover { background: var(--warm); }

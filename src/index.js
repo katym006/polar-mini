@@ -1,6 +1,7 @@
 import './index.css'
 
 import { setupArticles } from './articles.js'
+import { readDiarySession, setupDiaryAccess } from './diary-session.js'
 
 const endpoint = '/api/v1/mood_entries'
 const fieldLabels = {
@@ -17,14 +18,9 @@ function localDate() {
 }
 
 async function sendEntry(fields) {
-  const session = await fetch('/api/v1/mini_session', {
-    credentials: 'same-origin',
-    cache: 'no-store',
-    headers: { Accept: 'application/json' }
-  })
-  if (!session.ok) return [session.status, null]
-  const { csrf_token: token } = await session.json()
-  if (!token) throw new Error('Rails CSRF token unavailable')
+  const session = await readDiarySession()
+  if (session.status === 401) return [401, null]
+  if (!session.token) throw new Error('Rails session unavailable')
 
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -32,7 +28,7 @@ async function sendEntry(fields) {
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      'X-CSRF-Token': token
+      'X-CSRF-Token': session.token
     },
     body: JSON.stringify({
       mood_entry: {
@@ -54,7 +50,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const button = form.querySelector('button')
   const feedback = document.getElementById('feedback')
   const date = document.getElementById('entry-date')
-  const signin = document.querySelector('.signin')
+  const diary = setupDiaryAccess(document)
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) diary.refresh()
+  })
 
   function show(message, state, code) {
     feedback.replaceChildren()
@@ -70,10 +69,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   date.value = localDate()
-  button.disabled = false
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
-    if (button.disabled) return
+    if (button.disabled || form.hidden) return
 
     button.disabled = true
     button.textContent = 'Сохраняем…'
@@ -87,8 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
         date.value = localDate()
         show('Запись сохранена. Её уже можно открыть в истории.', 'success', code)
       } else if (code === 401) {
-        show('Сначала войдите в Polar, затем вернитесь к трекеру.', 'error', code)
-        signin.focus()
+        diary.requireSignIn({ focus: true })
       } else if (code === 409) {
         show('Запись за эту дату уже есть. Для демонстрации выберите другую дату.', 'error', code)
       } else if (code === 422) {
@@ -104,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {
       show('Не удалось связаться с Polar. Проверьте, что Rails запущен на порту 3000.', 'error')
     } finally {
-      button.disabled = false
+      button.disabled = form.hidden
       button.textContent = 'Сохранить запись'
       form.removeAttribute('aria-busy')
     }
