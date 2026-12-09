@@ -1,5 +1,7 @@
 import './index.css'
 
+import { setupArticles } from './articles.js'
+
 const endpoint = '/api/v1/mood_entries'
 const fieldLabels = {
   entry_date: 'дата',
@@ -14,23 +16,23 @@ function localDate() {
   return [now.getFullYear(), pad(now.getMonth() + 1), pad(now.getDate())].join('-')
 }
 
-async function csrfToken() {
-  const response = await fetch('/', { credentials: 'same-origin', cache: 'no-store' })
-  if (!response.ok) throw new Error('Rails page unavailable')
-  const document = new DOMParser().parseFromString(await response.text(), 'text/html')
-  const token = document.querySelector('meta[name="csrf-token"]')?.content
-  if (!token) throw new Error('Rails CSRF token unavailable')
-  return token
-}
-
 async function sendEntry(fields) {
+  const session = await fetch('/api/v1/mini_session', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { Accept: 'application/json' }
+  })
+  if (!session.ok) return [session.status, null]
+  const { csrf_token: token } = await session.json()
+  if (!token) throw new Error('Rails CSRF token unavailable')
+
   const response = await fetch(endpoint, {
     method: 'POST',
     credentials: 'same-origin',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      'X-CSRF-Token': await csrfToken()
+      'X-CSRF-Token': token
     },
     body: JSON.stringify({
       mood_entry: {
@@ -47,6 +49,7 @@ async function sendEntry(fields) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  setupArticles(document)
   const form = document.getElementById('entry')
   const button = form.querySelector('button')
   const feedback = document.getElementById('feedback')
@@ -92,14 +95,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const labels = (data?.fields || []).map((name) => fieldLabels[name]).filter(Boolean)
         show(labels.length ? `Проверьте поля: ${labels.join(', ')}.` : 'Проверьте поля формы.', 'error', code)
       } else if (code === 404) {
-        show('Rails не нашёл маршрут записи. Проверьте, что установлен патч Polar-preview.', 'error', code)
+        show('Rails не нашёл маршрут записи. Обновите основной репозиторий Polar.', 'error', code)
       } else if (code === 403) {
         show('Не удалось подтвердить сессию. Обновите страницу и попробуйте ещё раз.', 'error', code)
       } else {
         show('Polar не смог сохранить запись. Проверьте, запущен ли Rails, и попробуйте ещё раз.', 'error', code)
       }
     } catch {
-      show('Не удалось связаться с Polar. Откройте страницу через localhost:3000 и проверьте, что Rails запущен.', 'error')
+      show('Не удалось связаться с Polar. Проверьте, что Rails запущен на порту 3000.', 'error')
     } finally {
       button.disabled = false
       button.textContent = 'Сохранить запись'

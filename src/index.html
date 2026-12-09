@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="same-origin" />
-    <title>Трекер · Polar</title>
+    <title>Polar Mini · Статьи и дневник</title>
   </head>
   <body>
     <main class="shell">
@@ -13,9 +13,23 @@
         <a class="signin" href="/users/sign_in">Войти в Polar</a>
       </header>
 
-      <section class="intro" aria-labelledby="title">
+      <nav class="mini-nav" aria-label="Разделы мини-аппа">
+        <a href="#articles">Статьи</a>
+        <a href="#diary">Дневник</a>
+      </nav>
+
+      <section class="library" id="articles" aria-labelledby="articles-title">
+        <span class="kicker">Медиасервис</span>
+        <h1 id="articles-title">Читать Polar</h1>
+        <p id="articles-status" role="status">Загружаем статьи…</p>
+        <ul class="article-list" id="articles-list" data-url="/api/v1/articles"></ul>
+        <button type="button" class="retry" id="articles-retry" hidden>Повторить загрузку</button>
+        <noscript>Для загрузки статей нужен JavaScript.</noscript>
+      </section>
+
+      <section class="intro" id="diary" aria-labelledby="title">
         <span class="kicker">Трекер настроения</span>
-        <h1 id="title">Как вы сегодня?</h1>
+        <h2 id="title">Как вы сегодня?</h2>
         <p>Отметьте настроение, энергию и сон. Не нужно искать правильный ответ: отметьте то, что чувствуете сейчас.</p>
       </section>
 

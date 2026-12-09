@@ -1,20 +1,21 @@
 {
-  "name": "static-site-boilerplate",
+  "name": "polar-mini",
   "version": "2.0.0",
   "author": "Zakhar Day",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https:///github.com/ZakharDay/static-site-boilerplate"
+    "url": "git+https://github.com/katym006/polar-mini.git"
   },
   "bugs": {
     "url": "https://github.com/ZakharDay/static-site-boilerplate/issues"
   },
   "homepage": "https://github.com/ZakharDay/static-site-boilerplate#readme",
   "scripts": {
-    "start": "webpack serve --open --config webpack.dev.js",
+    "start": "webpack serve --config webpack.dev.js",
     "watch": "webpack --config webpack.dev.js",
-    "build": "webpack --config webpack.prod.js"
+    "build": "webpack --config webpack.prod.js",
+    "test": "node --test"
   },
   "devDependencies": {
     "@babel/core": "^7.28.0",
