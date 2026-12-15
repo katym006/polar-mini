@@ -1,109 +1,45 @@
 import './index.css'
 
 import { setupArticles } from './articles.js'
-import { readDiarySession, setupDiaryAccess } from './diary-session.js'
-
-const endpoint = '/api/v1/mood_entries'
-const fieldLabels = {
-  entry_date: 'дата',
-  mood_level: 'настроение',
-  energy_level: 'энергия',
-  sleep_hours: 'сон'
-}
-
-function localDate() {
-  const now = new Date()
-  const pad = (part) => String(part).padStart(2, '0')
-  return [now.getFullYear(), pad(now.getMonth() + 1), pad(now.getDate())].join('-')
-}
-
-async function sendEntry(fields) {
-  const session = await readDiarySession()
-  if (session.status === 401) return [401, null]
-  if (!session.token) throw new Error('Rails session unavailable')
-
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-CSRF-Token': session.token
-    },
-    body: JSON.stringify({
-      mood_entry: {
-        entry_date: fields.get('entry_date'),
-        mood_level: Number(fields.get('mood_level')),
-        energy_level: Number(fields.get('energy_level')),
-        sleep_hours: Number(fields.get('sleep_hours')),
-        note: fields.get('note').trim()
-      }
-    })
-  })
-  const json = await response.json().catch(() => null)
-  return [response.status, json]
-}
+import { setupDiary } from './diary.js'
+import sleepCover from './assets/sleep.png'
+import episodeCover from './assets/episodes.png'
 
 document.addEventListener('DOMContentLoaded', () => {
-  setupArticles(document)
-  const form = document.getElementById('entry')
-  const button = form.querySelector('button')
-  const feedback = document.getElementById('feedback')
-  const date = document.getElementById('entry-date')
-  const diary = setupDiaryAccess(document)
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) diary.refresh()
-  })
+  const shell = document.querySelector('.shell')
+  const links = [...shell.querySelectorAll('.mini-nav a')]
+  const sections = links.map((link) => document.querySelector(link.hash))
+  let articlesStarted = false
 
-  function show(message, state, code) {
-    feedback.replaceChildren()
-    const line = document.createElement('p')
-    line.className = state
-    line.textContent = message
-    feedback.append(line)
-    if (code) {
-      const detail = document.createElement('small')
-      detail.textContent = `Ответ Rails API: ${code}`
-      feedback.append(detail)
+  function showPage() {
+    const active = window.location.hash === '#diary' ? 'diary' : 'articles'
+    const previous = shell.dataset.page
+    shell.dataset.page = active
+
+    for (const [index, section] of sections.entries()) {
+      section.hidden = section.id !== active
+      if (section.hidden) links[index].removeAttribute('aria-current')
+      else links[index].setAttribute('aria-current', 'page')
     }
+
+    if (active === 'articles' && !articlesStarted) {
+      articlesStarted = true
+      setupArticles(document, { sleepCover, episodeCover })
+    }
+    if (previous !== active) window.scrollTo(0, 0)
   }
 
-  date.value = localDate()
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault()
-    if (button.disabled || form.hidden) return
+  setupDiary(document)
+  showPage()
+  window.addEventListener('hashchange', showPage)
 
-    button.disabled = true
-    button.textContent = 'Сохраняем…'
-    form.setAttribute('aria-busy', 'true')
-    show('Отправляем запись в Polar…', 'pending')
-
-    try {
-      const [code, data] = await sendEntry(new FormData(form))
-      if (code === 201 && data?.id) {
-        form.reset()
-        date.value = localDate()
-        show('Запись сохранена. Её уже можно открыть в истории.', 'success', code)
-      } else if (code === 401) {
-        diary.requireSignIn({ focus: true })
-      } else if (code === 409) {
-        show('Запись за эту дату уже есть. Для демонстрации выберите другую дату.', 'error', code)
-      } else if (code === 422) {
-        const labels = (data?.fields || []).map((name) => fieldLabels[name]).filter(Boolean)
-        show(labels.length ? `Проверьте поля: ${labels.join(', ')}.` : 'Проверьте поля формы.', 'error', code)
-      } else if (code === 404) {
-        show('Rails не нашёл маршрут записи. Обновите основной репозиторий Polar.', 'error', code)
-      } else if (code === 403) {
-        show('Не удалось подтвердить сессию. Обновите страницу и попробуйте ещё раз.', 'error', code)
-      } else {
-        show('Polar не смог сохранить запись. Проверьте, запущен ли Rails, и попробуйте ещё раз.', 'error', code)
-      }
-    } catch {
-      show('Не удалось связаться с Polar. Проверьте, что Rails запущен на порту 3000.', 'error')
-    } finally {
-      button.disabled = form.hidden
-      button.textContent = 'Сохранить запись'
-      form.removeAttribute('aria-busy')
-    }
-  })
+  for (const link of links) {
+    link.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      if (shell.dataset.page === link.hash.slice(1)) return
+      window.history.pushState(null, '', link.hash)
+      showPage()
+    })
+  }
 })

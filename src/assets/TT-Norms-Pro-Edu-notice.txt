@@ -1,0 +1,6 @@
+tt-norms-pro-regular.ttf
+Copyright (c) 2016–2025 by TypeType. All rights reserved. Special version for HSE by TT (26 sept 2025).
+TypeType
+Designed by Pavel Emelyanov, Ivan Gladkikh. Technical designers Yulia Gonina, Marina Khodak, Anna Tikhonova, Eugene Tantsurin, Antonina Zhulkova, Radik Tukhvatullin, Vika Usmanova, Olexa Volochay, Nadyr Rakhimov, Kirill Maslov, Yuriy Nakonechnyi, Victor Rubenko, Anastasia Pogorelova, Lada Sobchenko, Anastasia Vrublevskaya, Stanislav Tikhonov, Alina Gabidulova, Antonina Samokhina, Roman Avdiushkin, Elizabeth Ostrovskaya.
+TypeType educational license intended for use only by educators and their students within an institution to which the license is granted. This font software may not be used for commercial or personal purposes. Special version for HSE by TT (26 sept 2025).
+https://typetype.org/licensing/

@@ -24,11 +24,11 @@ function page() {
   const retry = element()
   const more = element()
   const elements = { 'articles-list': list, 'articles-status': status, 'articles-retry': retry, 'articles-more': more }
-  const document = { getElementById: (id) => elements[id], createElement: element }
+  const document = { getElementById: (id) => elements[id], createElement: (tag) => ({ ...element(), tag }) }
   return { document, list, status, retry, more }
 }
 
-test('renders public article links and treats titles as text', async (t) => {
+test('renders public article cards with inactive read buttons and treats titles as text', async (t) => {
   const { document, list, status, retry, more } = page()
   const feed = [
     { title: '<script>text only</script>', summary: 'Article summary', audience: 'relative', path: '/articles/9' },
@@ -43,10 +43,14 @@ test('renders public article links and treats titles as text', async (t) => {
   await setupArticles(document)
 
   assert.equal(list.children.length, 1)
-  const [label, heading, summary] = list.children[0].children
-  assert.equal(label.textContent, 'Для близких')
-  assert.equal(heading.children[0].textContent, '<script>text only</script>')
-  assert.equal(heading.children[0].href, '/articles/9')
+  const [tags, content] = list.children[0].children
+  const [copy, read] = content.children
+  const [heading, summary] = copy.children
+  assert.equal(tags.children[0].textContent, 'Для близких')
+  assert.equal(heading.textContent, '<script>text only</script>')
+  assert.equal(read.tag, 'button')
+  assert.equal(read.disabled, true)
+  assert.equal(read.href, undefined)
   assert.equal(summary.textContent, 'Article summary')
   assert.equal(status.textContent, '')
   assert.equal(retry.hidden, true)
@@ -70,8 +74,22 @@ test('shows a retry on failure then an empty state for an empty feed', async (t)
   assert.equal(more.hidden, true)
 })
 
+test('keeps both featured cards visible when one has no published match', async (t) => {
+  const { document, list, more } = page()
+  t.mock.method(globalThis, 'fetch', async () => Response.json([
+    { title: 'Другая статья', path: '/articles/9' },
+    { title: 'Почему важен режим сна', path: '/articles/5' }
+  ]))
 
-test('reveals cards in groups of three until exhausted without fetching again', async (t) => {
+  await setupArticles(document, { sleepCover: '/sleep.png', episodeCover: '/episode.png' })
+
+  assert.deepEqual(list.children.map((card) => card.children[0].src), ['/sleep.png', '/episode.png'])
+  assert.ok(list.children.every((card) => card.children.at(-1).children[1].disabled))
+  assert.equal(more.hidden, false)
+})
+
+
+test('reveals cards in pairs until exhausted without fetching again', async (t) => {
   const { document, list, status, more } = page()
   const feed = Array.from({ length: 8 }, (_, i) => ({
     title: `Article ${i + 1}`,
@@ -80,25 +98,26 @@ test('reveals cards in groups of three until exhausted without fetching again', 
   const stub = t.mock.method(globalThis, 'fetch', async () => Response.json([
     ...feed.slice(0, 3), feed[0], ...feed.slice(3)
   ]))
-  const links = () => list.children.map((card) => card.children[1].children[0])
+  const titles = () => list.children.map((card) => card.children.at(-1).children[0].children[0])
 
   await setupArticles(document)
-  assert.deepEqual(links().map((link) => link.href), ['/articles/1', '/articles/2', '/articles/3'])
+  assert.deepEqual(titles().map((title) => title.textContent), ['Article 1', 'Article 2'])
   assert.equal(more.hidden, false)
-  assert.equal(links().some((link) => link.focused), false)
+  assert.equal(titles().some((title) => title.focused), false)
 
   more.retry()
-  assert.equal(links().length, 6)
+  assert.equal(titles().length, 4)
   assert.equal(more.hidden, false)
-  assert.equal(links()[3].focused, true)
-  assert.match(status.textContent, /6 из 8/)
+  assert.equal(titles()[2].focused, true)
+  assert.match(status.textContent, /4 из 8/)
 
   more.retry()
-  assert.deepEqual(links().map((link) => link.href), feed.map((article) => article.path))
+  more.retry()
+  assert.deepEqual(titles().map((title) => title.textContent), feed.map((article) => article.title))
   assert.equal(more.hidden, true)
-  assert.equal(links()[6].focused, true)
+  assert.equal(titles()[6].focused, true)
 
   more.retry()
-  assert.equal(links().length, 8)
+  assert.equal(titles().length, 8)
   assert.equal(stub.mock.callCount(), 1)
 })

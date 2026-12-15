@@ -1,94 +1,95 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="same-origin" />
-    <title>Polar Mini · Статьи и дневник</title>
+    <meta name="theme-color" content="#fff6ee" />
+    <title>Polar · Публикации и дневник</title>
   </head>
   <body>
-    <main class="shell">
-      <header class="masthead">
-        <a class="wordmark" href="/" aria-label="Polar, на главную">polar</a>
+    <main class="shell" data-page="articles">
+      <header class="app-header">
+        <div class="masthead">
+          <img class="brand-symbol" src="./assets/polar-sign.svg" alt="" />
+          <img class="wordmark" src="./assets/polar-wordmark.svg" alt="Polar" />
+        </div>
+
+        <nav class="mini-nav" aria-label="Разделы мини-приложения">
+          <a href="#articles" aria-current="page">Публикации</a>
+          <a href="#diary">Дневник</a>
+        </nav>
       </header>
 
-      <nav class="mini-nav" aria-label="Разделы мини-аппа">
-        <a href="#articles">Статьи</a>
-        <a href="#diary">Дневник</a>
-      </nav>
-
-      <section class="library" id="articles" aria-labelledby="articles-title">
-        <span class="kicker">Медиасервис</span>
-        <h1 id="articles-title">Читать Polar</h1>
+      <section class="library" id="articles" aria-label="Публикации">
         <p id="articles-status" role="status">Загружаем статьи…</p>
         <ul class="article-list" id="articles-list" data-url="/api/v1/articles"></ul>
-        <button type="button" class="retry article-more" id="articles-more" aria-controls="articles-list" hidden>Ещё</button>
-        <button type="button" class="retry" id="articles-retry" hidden>Повторить загрузку</button>
-        <noscript>Для загрузки статей нужен JavaScript.</noscript>
+        <button class="button article-action" id="articles-more" type="button" aria-controls="articles-list" hidden>Смотреть ещё</button>
+        <button class="button article-action" id="articles-retry" type="button" hidden>Повторить загрузку</button>
       </section>
 
-      <section class="intro" id="diary" aria-labelledby="title">
-        <span class="kicker">Трекер настроения</span>
-        <h2 id="title">Как вы сегодня?</h2>
-        <p id="diary-intro" hidden>Отметьте настроение, энергию и сон. Не нужно искать правильный ответ: отметьте то, что чувствуете сейчас.</p>
-      </section>
-
-      <div class="entry diary-access" id="diary-access">
-        <p id="diary-access-status" role="status">Проверяем вход в Polar…</p>
-        <button class="diary-sign-in" id="diary-sign-in" aria-controls="diary-login" type="button" hidden>Войти</button>
-        <form class="diary-login" id="diary-login" action="/users/sign_in" method="post" hidden>
-          <div class="field">
-            <label for="diary-email">Почта</label>
-            <input id="diary-email" name="user[email]" type="email" autocomplete="username" required />
+      <section class="diary" id="diary" aria-labelledby="diary-title" hidden>
+        <h1 id="diary-title">Как вы сегодня?</h1>
+        <form class="entry" id="entry">
+          <div class="field field-compact">
+            <label for="entry-date">Дата</label>
+            <div class="date-row">
+              <div class="date-display">
+                <output id="date-display" for="entry-date" aria-hidden="true"></output>
+                <input id="entry-date" name="entry_date" type="date" required />
+              </div>
+              <button class="button" id="change-date" type="button">Изменить</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="diary-password">Пароль</label>
-            <input id="diary-password" name="user[password]" type="password" autocomplete="current-password" required />
-          </div>
-          <button type="submit">Войти</button>
-          <p id="diary-login-status" role="status"></p>
-        </form>
-        <button class="retry" id="diary-session-retry" type="button" hidden>Проверить ещё раз</button>
-        <noscript>Для дневника нужен JavaScript.</noscript>
-      </div>
 
-      <form class="entry" method="post" id="entry" autocomplete="off" hidden>
-        <div class="field">
-          <label for="entry-date">Дата записи</label>
-          <input required id="entry-date" name="entry_date" type="date" />
-        </div>
-
-        <div class="metrics">
-          <div class="field">
+          <div class="field" data-scale>
             <label for="mood">Настроение</label>
-            <input required id="mood" name="mood_level" type="number" inputmode="numeric" min="1" max="10" step="1" placeholder="Например, 5" aria-describedby="mood-hint" />
-            <small id="mood-hint">От 1 (низкое) до 10 (высокое)</small>
+            <div class="scale">
+              <input id="mood" name="mood_level" type="range" min="1" max="5" value="2" />
+            </div>
           </div>
-          <div class="field">
+          <div class="field" data-scale>
             <label for="energy">Энергия</label>
-            <input required id="energy" name="energy_level" type="number" inputmode="numeric" min="1" max="10" step="1" placeholder="Например, 6" aria-describedby="energy-hint" />
-            <small id="energy-hint">От 1 (нет сил) до 10 (много сил)</small>
+            <div class="scale">
+              <input id="energy" name="energy_level" type="range" min="1" max="5" value="2" />
+            </div>
           </div>
-        </div>
+          <div class="field" data-scale>
+            <label for="anxiety">Тревога</label>
+            <div class="scale">
+              <input id="anxiety" name="anxiety_level" type="range" min="1" max="5" value="2" />
+            </div>
+          </div>
 
-        <div class="field">
-          <label for="sleep">Сон, в часах</label>
-          <input required id="sleep" name="sleep_hours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="Например, 8" />
-        </div>
+          <div class="field field-compact">
+            <label for="sleep">Сон, ч</label>
+            <div class="sleep-stepper">
+              <button class="button button-secondary" id="sleep-down" type="button" aria-label="Уменьшить количество часов сна">-</button>
+              <input id="sleep" name="sleep_hours" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="8" required />
+              <button class="button button-secondary" id="sleep-up" type="button" aria-label="Увеличить количество часов сна">+</button>
+            </div>
+          </div>
 
-        <details>
-          <summary>Добавить заметку <span>необязательно</span></summary>
           <div class="field">
-            <label for="note">Заметка о дне</label>
-            <textarea id="note" name="note" rows="3" maxlength="1000" placeholder="Что повлияло на ваше состояние?"></textarea>
+            <label for="note">Заметка (не обязательно)</label>
+            <textarea id="note" name="note" maxlength="1000" placeholder="Сегодня я..."></textarea>
           </div>
-        </details>
 
-        <button type="submit" disabled>Сохранить запись</button>
-        <div id="feedback" aria-live="polite" aria-atomic="true"></div>
-        <a href="/mood_entries" class="history">Открыть историю в Polar</a>
-      </form>
-      <footer>Локальная версия для предпросмотра · Polar</footer>
+          <div class="entry-actions">
+            <button class="button button-save" id="save-entry" type="submit">Сохранить запись</button>
+            <p class="entry-error" id="entry-error" role="alert" hidden></p>
+          </div>
+        </form>
+
+        <dialog class="saved-dialog" id="entry-saved" aria-labelledby="saved-title">
+          <h2 id="saved-title">Запись сохранена</h2>
+          <form method="dialog">
+            <button class="button" autofocus>К дневнику</button>
+          </form>
+        </dialog>
+      </section>
+
+      <noscript>Для работы мини-приложения нужен JavaScript.</noscript>
     </main>
   </body>
 </html>
