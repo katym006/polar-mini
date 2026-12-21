@@ -1,45 +1,36 @@
 import './index.css'
-
 import { setupArticles } from './articles.js'
 import { setupDiary } from './diary.js'
-import sleepCover from './assets/sleep.png'
-import episodeCover from './assets/episodes.png'
 
 document.addEventListener('DOMContentLoaded', () => {
-  const shell = document.querySelector('.shell')
-  const links = [...shell.querySelectorAll('.mini-nav a')]
-  const sections = links.map((link) => document.querySelector(link.hash))
-  let articlesStarted = false
+  const tabs = [...document.querySelectorAll('[role="tab"]')]
+  const diary = setupDiary(document)
+  let started = false
 
-  function showPage() {
-    const active = window.location.hash === '#diary' ? 'diary' : 'articles'
-    const previous = shell.dataset.page
-    shell.dataset.page = active
-
-    for (const [index, section] of sections.entries()) {
-      section.hidden = section.id !== active
-      if (section.hidden) links[index].removeAttribute('aria-current')
-      else links[index].setAttribute('aria-current', 'page')
-    }
-
-    if (active === 'articles' && !articlesStarted) {
-      articlesStarted = true
-      setupArticles(document, { sleepCover, episodeCover })
-    }
-    if (previous !== active) window.scrollTo(0, 0)
-  }
-
-  setupDiary(document)
-  showPage()
-  window.addEventListener('hashchange', showPage)
-
-  for (const link of links) {
-    link.addEventListener('click', (event) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      event.preventDefault()
-      if (shell.dataset.page === link.hash.slice(1)) return
-      window.history.pushState(null, '', link.hash)
-      showPage()
+  function select(index, focus = false) {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(index === i))
+      tab.tabIndex = index === i ? 0 : -1
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = index !== i
     })
+    if (focus) tabs[index].focus()
+    if (index === 1 && !started) {
+      started = true
+      diary.refresh()
+    }
   }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(i))
+    tab.addEventListener('keydown', (event) => {
+      const target = { ArrowLeft: 1 - i, ArrowRight: 1 - i, Home: 0, End: 1 }[event.key]
+      if (target === undefined) return
+      event.preventDefault()
+      select(target, true)
+    })
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && started) diary.refresh()
+  })
+  setupArticles(document)
 })

@@ -9,10 +9,10 @@ module.exports = merge(common, {
     host: '127.0.0.1',
     port: 8080,
     static: false,
-    // Preserve the mini-app host so Rails validates the original POST origin.
+    // Polar Mini only needs read access to public content and the current diary.
     proxy: [{
-      context: ['/api/v1/articles', '/api/v1/mini_session', '/api/v1/mood_entries',
-        '/users', '/articles', '/mood_entries', '/assets', '/uploads', '/rails'],
+      context: (pathname, req) => ['GET', 'HEAD'].includes(req.method) &&
+        /^\/(api\/v1\/(articles|mood_entries)|articles|assets|uploads|rails)(\/|$)/.test(pathname),
       target: 'http://127.0.0.1:3000',
       changeOrigin: false
     }]
