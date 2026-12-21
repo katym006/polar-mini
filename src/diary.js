@@ -1,128 +1,172 @@
-const scalePositions = [38, 111.5, 187, 262.5, 338].map((point) => point / 378)
-const storagePrefix = 'polar-mini:diary:v1:'
+const format = (options) => new Intl.DateTimeFormat('ru-RU', options)
+const monthName = format({ month: 'long' })
+const shortDate = format({ day: '2-digit', month: '2-digit', year: 'numeric' })
+const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+const fullDate = format({ dateStyle: 'full' })
+const number = new Intl.NumberFormat('ru-RU')
 
-function localDate() {
-  const now = new Date()
-  const pad = (part) => String(part).padStart(2, '0')
-  return [now.getFullYear(), pad(now.getMonth() + 1), pad(now.getDate())].join('-')
+export function calendarDays(year, month) {
+  const first = new Date(year, month, 1)
+  const offset = (first.getDay() + 6) % 7
+  const days = new Date(year, month + 1, 0).getDate()
+  return Array.from({ length: offset + days }, (_, i) => i < offset ? null : i - offset + 1)
 }
 
-function setupScale(field) {
-  const scale = field.querySelector('.scale')
-  const input = scale.querySelector('input')
-  const marks = scalePositions.map((position, index) => {
-    const mark = scale.ownerDocument.createElement('span')
-    mark.className = 'scale-mark'
-    mark.textContent = String(index + 1)
-    mark.style.left = `${position * 100}%`
-    mark.setAttribute('aria-hidden', 'true')
-    return mark
-  })
-  const track = scale.ownerDocument.createElement('span')
-  track.className = 'scale-track'
-  track.setAttribute('aria-hidden', 'true')
-  scale.append(track, ...marks)
+const localDate = (key) => new Date(key + 'T12:00:00')
+const dateKey = (year, month, day) => [year, month + 1, day].map(x => String(x).padStart(2, '0')).join('-')
+const isDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(+localDate(value))
 
-  function render() {
-    const index = input.valueAsNumber - 1
-    scale.style.setProperty('--scale-position', `${scalePositions[index] * 100}%`)
-    marks.forEach((mark, markIndex) => mark.classList.toggle('selected', markIndex === index))
-  }
+export function shiftCalendarMonth(key, offset) {
+  const current = localDate(key)
+  const target = new Date(current.getFullYear(), current.getMonth() + offset, 1, 12)
+  const year = target.getFullYear(), month = target.getMonth()
+  const lastDay = calendarDays(year, month).at(-1)
+  return dateKey(year, month, Math.min(current.getDate(), lastDay))
+}
 
-  function updateFromPointer(event) {
-    const { left, width } = scale.getBoundingClientRect()
-    const proportion = (event.clientX - left) / width
-    const index = scalePositions.findIndex((position, index) => (
-      index === scalePositions.length - 1 || proportion < (position + scalePositions[index + 1]) / 2
-    ))
-    input.valueAsNumber = index + 1
-    render()
-  }
-
-  let pressX = 0
-  input.addEventListener('input', render)
-  scale.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0) return
-    pressX = event.clientX
-    if (event.pointerType === 'mouse') {
-      event.preventDefault()
-      input.focus({ preventScroll: true })
-      updateFromPointer(event)
+export async function fetchDiary(fetcher = fetch) {
+  const entries = new Map()
+  let displayName = ''
+  for (let page = 1; page <= 100; page++) {
+    const response = await fetcher('/api/v1/mood_entries?page=' + page, {
+      method: 'GET', headers: { Accept: 'application/json' },
+      credentials: 'same-origin', cache: 'no-store'
+    })
+    if (response.status === 401 || response.status === 403) return null
+    if (!response.ok) throw new Error('Diary unavailable')
+    const data = await response.json()
+    if (!Array.isArray(data.entries)) throw new Error('Invalid diary response')
+    if (page === 1 && typeof data.display_name === 'string') displayName = data.display_name.trim()
+    for (const entry of data.entries) {
+      if (isDate(entry?.entry_date) && !entries.has(entry.entry_date)) entries.set(entry.entry_date, entry)
     }
-    scale.setPointerCapture(event.pointerId)
-  })
-  scale.addEventListener('pointermove', (event) => {
-    if (!scale.hasPointerCapture(event.pointerId)) return
-    if (event.pointerType === 'mouse' || Math.abs(event.clientX - pressX) > 5) updateFromPointer(event)
-  })
-  scale.addEventListener('pointerup', (event) => {
-    if (scale.hasPointerCapture(event.pointerId)) updateFromPointer(event)
-  })
-  return render
+    if (data.next_page !== page + 1) break
+  }
+  return { entries, displayName }
 }
 
 export function setupDiary(document) {
-  const form = document.getElementById('entry')
-  const date = document.getElementById('entry-date')
-  const dateDisplay = document.getElementById('date-display')
-  const changeDate = document.getElementById('change-date')
-  const sleep = document.getElementById('sleep')
-  const sleepDown = document.getElementById('sleep-down')
-  const sleepUp = document.getElementById('sleep-up')
-  const error = document.getElementById('entry-error')
-  const confirmation = document.getElementById('entry-saved')
-  const scales = [...form.querySelectorAll('[data-scale]')].map(setupScale)
-  const fields = [...form.querySelectorAll('input[name]:not([type="date"]), textarea[name]')]
+  const byId = (id) => document.getElementById(id)
+  const panel = byId('diary')
+  const title = byId('diary-title')
+  const status = byId('diary-status')
+  const body = byId('diary-entry')
+  const calendar = byId('diary-calendar')
+  const days = byId('calendar-days')
+  const monthLabel = byId('calendar-month')
+  let entries = new Map()
+  let date = new Date()
+  let selected
+  let request = 0
 
-  function renderSleep() {
-    sleepDown.disabled = sleep.valueAsNumber <= Number(sleep.min)
-    sleepUp.disabled = sleep.valueAsNumber >= Number(sleep.max)
+  function element(tag, label, className) {
+    const el = document.createElement(tag)
+    if (label !== undefined) el.textContent = label
+    if (className) el.className = className
+    return el
   }
 
-  function stepSleep(delta) {
-    const current = Number.isFinite(sleep.valueAsNumber) ? sleep.valueAsNumber : Number(sleep.defaultValue)
-    sleep.valueAsNumber = Math.min(Number(sleep.max), Math.max(Number(sleep.min), current + delta))
-    renderSleep()
-  }
-
-  function openDatePicker() {
-    date.focus()
-    if (typeof date.showPicker === 'function') date.showPicker()
-  }
-
-  function loadDay() {
-    dateDisplay.value = date.value.split('-').reverse().join('.')
-    error.hidden = true
-    let saved = null
-    try {
-      saved = JSON.parse(window.localStorage.getItem(storagePrefix + date.value))
-    } catch {
-      // The form still works when storage is disabled or an old record is unreadable.
-    }
-    for (const field of fields) field.value = saved?.[field.name] ?? field.defaultValue
-    scales.forEach((render) => render())
-    renderSleep()
-  }
-
-  date.value = localDate()
-  loadDay()
-  date.addEventListener('change', loadDay)
-  changeDate.addEventListener('click', openDatePicker)
-  sleep.addEventListener('input', renderSleep)
-  sleepDown.addEventListener('click', () => stepSleep(-1))
-  sleepUp.addEventListener('click', () => stepSleep(1))
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault()
-    error.hidden = true
-    const entry = Object.fromEntries(new FormData(form))
-    try {
-      window.localStorage.setItem(storagePrefix + date.value, JSON.stringify(entry))
-    } catch {
-      error.textContent = 'Не удалось сохранить запись в этом браузере.'
-      error.hidden = false
+  function showEntry() {
+    body.replaceChildren()
+    const when = localDate(selected)
+    body.append(element('h3', shortDate.format(when), 'entry-date'))
+    const entry = entries.get(selected)
+    if (!entry) {
+      body.append(element('p', 'За этот день пока нет записи.', 'diary-empty'))
       return
     }
-    confirmation.showModal()
-  })
+
+    const card = element('article', undefined, 'calendar-entry-card')
+    const metrics = element('dl', undefined, 'metrics')
+    const scale = entry.scale_max === 5 ? 5 : 10
+    const score = (value) => value == null ? '—' : value + '/' + scale
+    const hours = entry.sleep_hours == null ? '—' : number.format(entry.sleep_hours) + ' ч'
+    for (const [label, value] of [
+      ['Настроение', score(entry.mood_level)], ['Энергия', score(entry.energy_level)],
+      ['Тревога', score(entry.anxiety_level)], ['Сон', hours]
+    ]) {
+      const pair = element('div')
+      pair.append(element('dt', label), element('dd', value))
+      metrics.append(pair)
+    }
+    body.append(card)
+    card.append(metrics)
+    if (typeof entry.note === 'string' && entry.note.trim()) card.append(element('p', entry.note, 'entry-note'))
+  }
+
+  function renderCalendar() {
+    const year = date.getFullYear(), month = date.getMonth()
+    const name = monthName.format(date)
+    monthLabel.textContent = name[0].toUpperCase() + name.slice(1) + ' ' + year
+    days.replaceChildren()
+    for (const weekday of weekdays) {
+      const label = element('span', weekday)
+      label.setAttribute('aria-hidden', 'true')
+      days.append(label)
+    }
+    for (const day of calendarDays(year, month)) {
+      if (day === null) {
+        days.append(element('span'))
+        continue
+      }
+      const key = dateKey(year, month, day)
+      const button = element('button', String(day))
+      button.type = 'button'
+      button.setAttribute('aria-label', fullDate.format(localDate(key)) + (entries.has(key) ? ', есть запись' : ''))
+      if (key === selected) button.setAttribute('aria-current', 'date')
+      button.classList.toggle('has-entry', entries.has(key))
+      button.addEventListener('click', () => {
+        selected = key
+        date = localDate(selected)
+        days.querySelector('[aria-current="date"]')?.removeAttribute('aria-current')
+        button.setAttribute('aria-current', 'date')
+        showEntry()
+      })
+      days.append(button)
+    }
+  }
+
+  function moveMonth(offset) {
+    selected = shiftCalendarMonth(selected, offset)
+    date = localDate(selected)
+    showEntry()
+    renderCalendar()
+  }
+
+  byId('month-prev').addEventListener('click', () => moveMonth(-1))
+  byId('month-next').addEventListener('click', () => moveMonth(1))
+
+  async function refresh() {
+    const stamp = ++request
+    entries = new Map()
+    body.replaceChildren()
+    days.replaceChildren()
+    title.textContent = 'Дневник'
+    calendar.hidden = true
+    panel.setAttribute('aria-busy', 'true')
+    status.textContent = 'Загружаем записи…'
+    try {
+      const data = await fetchDiary()
+      if (stamp !== request) return
+      if (!data) {
+        status.textContent = 'Записи доступны только в вашей активной сессии Polar.'
+        return
+      }
+      entries = data.entries
+      if (data.displayName) title.replaceChildren(document.createTextNode('Добрый день,'), document.createElement('br'), document.createTextNode(data.displayName + '!'))
+      selected = [...entries.keys()].sort().at(-1)
+      date = selected ? localDate(selected) : new Date()
+      selected ??= dateKey(date.getFullYear(), date.getMonth(), date.getDate())
+      status.textContent = ''
+      showEntry()
+      renderCalendar()
+      calendar.hidden = false
+    } catch {
+      if (stamp === request) status.textContent = 'Не удалось загрузить записи. Обновите страницу, чтобы повторить.'
+    } finally {
+      if (stamp === request) panel.removeAttribute('aria-busy')
+    }
+  }
+
+  return { refresh }
 }

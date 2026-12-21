@@ -1,0 +1,124 @@
+/* Polar · UI-kit / 627:1996
+   Colors: Polar-roles · Spacing: Default · Radius и Opacity: Mode 1.
+   У каждой коллекции один режим. */
+:root {
+  /* Colors */
+  --polar-bg-surface-primary: #FFF6EE;
+  --polar-bg-surface-secondary: #FFFDFB;
+  --polar-text-primary: #271A0F;
+  --polar-text-secondary: #AAA7A3;
+  --polar-text-link: #9C460A;
+  --polar-text-inverse: #FFFDFC;
+  --polar-bg-primary: #FEA24D;
+  --polar-bg-hovered: #E69041;
+  --polar-bg-pressed: #DC7D25;
+  --polar-text-button-primary: var(--polar-text-inverse);
+  --polar-bg-disabled: #C1C1C1;
+  --polar-elements-icon-default: #46301D;
+  --polar-elements-icon-inverse: #FFFDFC;
+  --polar-elements-border-subtle: #BAB6B3;
+  --polar-elements-border-active: #FEA24D;
+  --polar-text-status-warning: #A83228;
+  --polar-elements-border-warning: var(--polar-text-status-warning);
+  --polar-bg-status-error: #F5C2BC;
+  --polar-text-status-error: #8E241B;
+  --polar-elements-border-error: #E54533;
+  --polar-bg-status-success: #D9FAC9;
+  --polar-text-status-success: #27640C;
+  --polar-elements-border-success: #4EA700;
+  --polar-bg-secondary: #FFEDDC;
+  --polar-elements-border-button-secondary: #FEA24D;
+  --polar-text-button-secondary: #CF5500;
+  --polar-text-accent: #F1841F;
+  --polar-bg-surface-tertiary: #FEB775;
+  --polar-bg-grey: #F0F0F0;
+  --polar-bg-menu-pressed: #FFEDDC;
+  --polar-elements-icon-secondary: #AAA7A3;
+  --polar-text-tag: var(--polar-text-button-secondary);
+  --polar-elements-border-tag: var(--polar-text-button-secondary);
+
+  /* color / Mode 1 · elements/stroke */
+  --polar-elements-stroke: #FEA24D;
+
+  /* Spacing */
+  --polar-space-0: 0px;
+  --polar-space-1: 4px;
+  --polar-space-2: 8px;
+  --polar-space-3: 12px;
+  --polar-space-4: 16px;
+  --polar-space-5: 20px;
+  --polar-space-6: 24px;
+  --polar-space-8: 32px;
+  --polar-space-10: 40px;
+  --polar-space-12: 48px;
+  --polar-space-16: 64px;
+  --polar-space-20: 80px;
+  --polar-space-24: 96px;
+  --polar-space-25: 120px;
+
+  /* Radius */
+  --polar-radius: 10px;
+  --polar-radius-mini: 6px;
+  --polar-radius-medium: 8px;
+
+  /* Opacity */
+  --polar-opacity-disabled: 40%;
+
+  --polar-type-p2-size: 16px;
+  --polar-type-p2-line: 100%;
+  --polar-type-p2-family: "Polar TT Norms", "TT Norms Pro Edu", sans-serif;
+  --polar-type-p2-weight: 400;
+  --polar-type-p2-tracking: 0;
+  --polar-type-p1-size: 20px;
+  --polar-type-p1-line: 115%;
+  --polar-type-p1-family: "Polar TT Norms", "TT Norms Pro Edu", sans-serif;
+  --polar-type-p1-weight: 400;
+  --polar-type-p1-tracking: 0;
+  --polar-type-h3-size: 24px;
+  --polar-type-h3-line: 120%;
+  --polar-type-h3-family: "Polar Involve", "Involve", sans-serif;
+  --polar-type-h3-weight: 400;
+  --polar-type-h3-tracking: 0;
+  --polar-type-h2-size: 32px;
+  --polar-type-h2-line: 105%;
+  --polar-type-h2-family: "Polar Involve", "Involve", sans-serif;
+  --polar-type-h2-weight: 400;
+  --polar-type-h2-tracking: 0;
+  --polar-type-h1-size: 48px;
+  --polar-type-h1-line: 115%;
+  --polar-type-h1-family: "Polar Involve", "Involve", sans-serif;
+  --polar-type-h1-weight: 400;
+  --polar-type-h1-tracking: 0;
+  --polar-type-p1-medium-size: 20px;
+  --polar-type-p1-medium-line: 100%;
+  --polar-type-p1-medium-family: "Polar TT Norms", "TT Norms Pro Edu", sans-serif;
+  --polar-type-p1-medium-weight: 500;
+  --polar-type-p1-medium-tracking: 0;
+  --polar-type-h2-medium-family: var(--polar-type-h2-family);
+  --polar-type-h2-medium-weight: 500;
+  --polar-type-h2-medium-size: var(--polar-type-h2-size);
+  --polar-type-h2-medium-line: var(--polar-type-h2-line);
+  --polar-type-h2-medium-tracking: var(--polar-type-h2-tracking);
+  --polar-type-h3-medium-family: var(--polar-type-h3-family);
+  --polar-type-h3-medium-weight: 500;
+  --polar-type-h3-medium-size: var(--polar-type-h3-size);
+  --polar-type-h3-medium-line: var(--polar-type-h3-line);
+  --polar-type-h3-medium-tracking: var(--polar-type-h3-tracking);
+
+  /* Existing Polar layouts share the same tokens. */
+  --polar-surface: var(--polar-bg-surface-primary);
+  --polar-card: var(--polar-bg-surface-secondary);
+  --polar-ink: var(--polar-text-primary);
+  --polar-muted: var(--polar-text-secondary);
+  --polar-orange: var(--polar-bg-primary);
+  --polar-apricot: var(--polar-bg-surface-tertiary);
+  --polar-light: var(--polar-text-inverse);
+  --polar-secondary: var(--polar-bg-secondary);
+  --polar-secondary-ink: var(--polar-text-button-secondary);
+  --polar-border: var(--polar-elements-border-subtle);
+  --polar-accent-text: var(--polar-text-accent);
+  --polar-strong-accent: #d16c0e;
+  --polar-page-link: var(--polar-text-link);
+  --polar-brand-ink: #4d3723;
+  --polar-transparent: transparent;
+}

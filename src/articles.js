@@ -1,72 +1,45 @@
-const audienceLabels = {
-  patient: 'Для себя',
-  relative: 'Для близких',
-  both: 'Для всех'
-}
+const featured = ['/articles/sleep-and-bipolar', '/articles/early-signs']
 const batchSize = 2
-const featuredTags = ['О\u00a0диагнозе', 'Жизнь с\u00a0БАР', 'Для\u00a0близких']
-const featured = [
-  {
-    titles: ['Почему сон очень важен и как его правильно наладить', 'Почему важен режим сна'],
-    title: 'Почему сон\u00a0очень важен\nи\u00a0как\u00a0его правильно наладить',
-    summary: 'Расскажем, какие методы наиболее эффективны чтобы\u00a0наладить режим и\u00a0поддерживать его,\nбез\u00a0банальных советов.',
-    cover: 'sleepCover'
-  },
-  {
-    titles: ['Как заметить приближение нового эпизода'],
-    title: 'Как\u00a0заметить приближение нового эпизода',
-    summary: 'Как\u00a0научиться замечать изменения своего состояния, распознавать индивидуальные триггеры и\u00a0вовремя обращаться за\u00a0помощью.',
-    cover: 'episodeCover'
-  }
-]
+const articlePath = /^\/articles\/[a-z0-9][a-z0-9_-]*$/i
+const coverPath = /^\/(?:assets|uploads)\/(?!.*(?:\.\.|\\))[-a-z0-9_./%]+\.(?:avif|gif|jpe?g|png|webp)$/i
+const audienceLabels = { patient: 'Для себя', relative: 'Для близких', both: 'Для всех' }
 
-function articleCard(document, { article, feature }, covers) {
-  const card = document.createElement('li')
-  card.className = 'article-card'
-  const cover = covers[feature?.cover]
-  if (cover) {
-    const image = document.createElement('img')
-    image.className = 'article-cover'
-    image.src = cover
-    image.alt = ''
-    card.append(image)
+function articleCard(document, article) {
+  const element = (tag, cls, label) => {
+    const node = document.createElement(tag)
+    node.className = cls
+    if (label !== undefined) node.textContent = label
+    return node
   }
-
-  const tags = document.createElement('ul')
-  tags.className = 'article-tags'
-  tags.setAttribute('aria-label', 'Темы публикации')
-  for (const tag of feature ? featuredTags : [audienceLabels[article.audience] || 'Polar']) {
-    const label = document.createElement('li')
-    label.textContent = tag
-    tags.append(label)
+  const card = element('li', 'article-card')
+  if (typeof article.cover_url === 'string' && coverPath.test(article.cover_url)) {
+    const cover = element('img', 'article-card__cover')
+    cover.src = article.cover_url
+    cover.alt = ''
+    cover.loading = 'lazy'
+    card.append(cover)
   }
-
-  const content = document.createElement('div')
-  content.className = 'article-content'
-  const copy = document.createElement('div')
-  copy.className = 'article-copy'
-  const title = document.createElement('h2')
-  title.textContent = feature?.title ?? article.title
-  title.tabIndex = -1
-  copy.append(title)
-  const summary = feature?.summary ?? article.summary
-  if (typeof summary === 'string' && summary.length) {
-    const description = document.createElement('p')
-    description.textContent = summary
-    copy.append(description)
+  const tags = Array.isArray(article.tags)
+    ? article.tags.filter(tag => typeof tag === 'string' && tag.trim())
+    : [audienceLabels[article.audience]].filter(Boolean)
+  if (tags.length) {
+    const row = element('div', 'article-card__tags')
+    row.append(...tags.map(tag => element('span', 'article-card__tag', tag)))
+    card.append(row)
   }
-  const read = document.createElement('button')
-  read.className = 'button button-secondary article-read'
-  read.type = 'button'
-  read.disabled = true
-  read.textContent = 'Читать'
-  read.setAttribute('aria-label', `Читать: ${title.textContent.replace(/\s+/gu, ' ')}`)
-  content.append(copy, read)
-  card.append(tags, content)
-  return { card, title }
+  const title = element('h2', 'article-card__title', article.title)
+  card.append(title)
+  if (typeof article.summary === 'string' && article.summary.length) {
+    card.append(element('p', 'article-card__summary', article.summary))
+  }
+  const link = element('a', 'button button--secondary', 'Читать')
+  link.href = article.path
+  link.setAttribute('aria-label', 'Читать: ' + article.title)
+  card.append(link)
+  return { card, link }
 }
 
-export function setupArticles(document, covers = {}) {
+export function setupArticles(document) {
   const list = document.getElementById('articles-list')
   const status = document.getElementById('articles-status')
   const retry = document.getElementById('articles-retry')
@@ -76,15 +49,11 @@ export function setupArticles(document, covers = {}) {
   let loading = false
 
   function appendBatch(focusNew) {
-    const batch = articles.slice(shown, shown + batchSize)
-    if (!batch.length) return
-    const entries = batch.map((article) => articleCard(document, article, covers))
+    const entries = articles.slice(shown, shown + batchSize).map((article) => articleCard(document, article))
+    if (!entries.length) return
     list.append(...entries.map(({ card }) => card))
     shown += entries.length
-    if (focusNew) {
-      entries[0].title.focus()
-      status.textContent = `Показано статей: ${shown} из ${articles.length}.`
-    }
+    if (focusNew) entries[0].link.focus()
     more.hidden = shown >= articles.length
   }
 
@@ -107,23 +76,21 @@ export function setupArticles(document, covers = {}) {
       const data = await response.json()
       if (!Array.isArray(data)) throw new Error('Expected article cards')
       const seen = new Set()
-      const published = data.filter((article) => {
+      articles = data.filter((article) => {
         if (typeof article?.title !== 'string' || typeof article.path !== 'string' ||
-          !/^\/articles\/\d+$/.test(article.path) || seen.has(article.path)) return false
+          !articlePath.test(article.path) || seen.has(article.path)) return false
         seen.add(article.path)
         return true
       })
-      const matches = featured.map((feature) => {
-        const article = published.find(({ title }) => feature.titles.includes(title.replace(/\s+/gu, ' ').trim()))
-        return { article, feature }
-      })
-      const lead = matches.some(({ article }) => article) ? matches : []
-      const leadPaths = new Set(lead.map(({ article }) => article?.path))
-      articles = [...lead, ...published.filter(({ path }) => !leadPaths.has(path)).map((article) => ({ article }))]
+      const priority = (article) => {
+        const rank = featured.indexOf(article.path)
+        return rank === -1 ? featured.length : rank
+      }
+      articles.sort((a, b) => priority(a) - priority(b))
       appendBatch(false)
       status.textContent = articles.length ? '' : 'Пока нет опубликованных статей.'
     } catch {
-      status.textContent = 'Не удалось загрузить статьи. Проверьте, что Polar запущен на порту 3000.'
+      status.textContent = 'Не удалось загрузить статьи.'
       retry.hidden = false
     } finally {
       loading = false
